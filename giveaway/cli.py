@@ -1,5 +1,5 @@
 """Kommandozeile:
-  python -m giveaway.cli extract  --post post.json
+  python -m giveaway.cli [--provider gemini|mistral] extract  --post post.json
   python -m giveaway.cli evaluate --testset data/testset/testset.jsonl [--out results.jsonl]
 """
 from __future__ import annotations
@@ -11,7 +11,9 @@ from pathlib import Path
 
 from .evaluate import evaluate, load_testset
 from .extract import extract
-from .llm import MistralLLM
+from .llm import from_env
+from .prefilter import is_candidate
+from .cache import ExtractionCache
 from .schema import Post
 
 
@@ -23,18 +25,24 @@ def main(argv: list[str] | None = None) -> int:
     p2 = sub.add_parser("evaluate", help="Testdatensatz auswerten und Genauigkeit messen")
     p2.add_argument("--testset", type=Path, required=True)
     p2.add_argument("--out", type=Path, help="Rohergebnisse als JSONL speichern")
+    ap.add_argument("--provider", choices=["gemini", "mistral"], help="Standard: $LLM_PROVIDER oder gemini")
+    ap.add_argument("--no-cache", action="store_true")
     args = ap.parse_args(argv)
 
-    llm = MistralLLM()
+    llm = from_env(args.provider)
+    cache = None if args.no_cache else ExtractionCache(Path(f"data/cache/{args.provider or 'default'}"))
     if args.cmd == "extract":
         post = Post.model_validate_json(args.post.read_text(encoding="utf-8"))
-        print(extract(post, llm).model_dump_json(indent=2))
+        if not is_candidate(post.caption):
+            print("Vorfilter: kein Gewinnspiel erkannt (KI nicht aufgerufen)")
+            return 0
+        print(extract(post, llm, cache=cache).model_dump_json(indent=2))
         return 0
 
     results = []
     for post, gold in load_testset(args.testset):
         try:
-            results.append((post, extract(post, llm), gold))
+            results.append((post, extract(post, llm, cache=cache), gold))
         except ValueError as err:
             print(f"FEHLER {err}", file=sys.stderr)
     if args.out:

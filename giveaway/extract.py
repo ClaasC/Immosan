@@ -7,7 +7,9 @@ from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
+from .cache import ExtractionCache
 from .llm import LLM
+from .prefilter import needs_images
 from .schema import Extraction, Post
 
 DEFAULT_TZ = ZoneInfo("Europe/Berlin")
@@ -64,14 +66,21 @@ def check_plausibility(post: Post, ex: Extraction) -> Extraction:
     return ex.model_copy(update={"warnings": warnings})
 
 
-def extract(post: Post, llm: LLM, retries: int = 1) -> Extraction:
+def extract(post: Post, llm: LLM, retries: int = 1, images: list[bytes] | None = None,
+            cache: ExtractionCache | None = None) -> Extraction:
+    """Bilder werden nur mitgeschickt, wenn der Text darauf verweist; Ergebnisse optional gecacht."""
+    if cache and (hit := cache.get(post.post_id)):
+        return hit
+    imgs = images if images and needs_images(post.caption) else None
     user = build_user_prompt(post)
     last_err: Exception | None = None
     for _ in range(retries + 1):
-        raw = llm.complete_json(SYSTEM_PROMPT, user)
+        raw = llm.complete_json(SYSTEM_PROMPT, user, imgs) if imgs else llm.complete_json(SYSTEM_PROMPT, user)
         try:
-            ex = Extraction.model_validate(json.loads(raw))
-            return check_plausibility(post, ex)
+            ex = check_plausibility(post, Extraction.model_validate(json.loads(raw)))
+            if cache:
+                cache.put(post.post_id, ex)
+            return ex
         except (json.JSONDecodeError, ValidationError) as err:
             last_err = err
             user = f"{build_user_prompt(post)}\n\nDeine letzte Antwort war ungültig ({err}). Antworte nur mit gültigem JSON."

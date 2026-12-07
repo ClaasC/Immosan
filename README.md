@@ -14,11 +14,15 @@ Die Teilnahme selbst (folgen, liken, kommentieren) erfolgt bewusst **manuell**: 
 
 ```bash
 pip install -r requirements.txt
-export MISTRAL_API_KEY=...            # optional: MISTRAL_MODEL (Standard: mistral-small-latest)
-python -m giveaway.cli extract  --post post.json
-python -m giveaway.cli evaluate --testset data/testset/testset.jsonl --out results.jsonl
+export GEMINI_API_KEY=...       # Standard-Anbieter (Gratis-Kontingent), optional GEMINI_MODEL
+export MISTRAL_API_KEY=...      # optional, für den Vergleich
+python -m giveaway.cli --provider gemini  evaluate --testset data/testset/testset.jsonl
+python -m giveaway.cli --provider mistral evaluate --testset data/testset/testset.jsonl
+python -m giveaway.cli extract --post post.json
 python -m pytest
 ```
+
+Kostenhebel: Vorfilter ohne KI (`prefilter.py`), Cache je Post (`cache.py`), Bilder nur bei Verweis im Text, Kommentarvorschläge nur für die Tagesauswahl.
 
 Das LLM ist austauschbar: Jede Klasse mit `complete_json(system, user) -> str` funktioniert.
 
