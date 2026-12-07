@@ -26,12 +26,26 @@ class Task(BaseModel):
     count: int | None = Field(None, description="Anzahl zu markierender Freunde")
 
 
+class PrizeOption(BaseModel):
+    """Ein Preis bzw. eine Wahlmöglichkeit ("Du entscheidest, worum du spielst")."""
+    name: str
+    winners: int | None = Field(None, description="Anzahl Gewinner für diesen Preis")
+    value_eur: float | None = Field(None, description="geschätzter Wert pro Gewinner")
+    value_estimated: bool = Field(True, description="Wert geschätzt (nicht im Post genannt)")
+
+
 class Extraction(BaseModel):
     is_giveaway: bool
     tasks: list[Task] = Field(default_factory=list)
     deadline: datetime | None = Field(None, description="Ende der Teilnahme, ISO-8601 mit Zeitzone")
     deadline_raw: str | None = Field(None, description="Fristangabe wörtlich aus dem Post")
     prize: str | None = None
+    prize_options: list[PrizeOption] = Field(default_factory=list)
+    participant_chooses_prize: bool = Field(False, description="Teilnehmer wählt im Kommentar einen der Preise")
+    winner_announcement: datetime | None = Field(None, description="Datum der Gewinnerbekanntgabe, falls genannt")
+    winner_contact_only_from: list[str] = Field(default_factory=list, description="@Handles, von denen Gewinner-DMs kommen")
+    must_keep_following_until_draw: bool | None = None
+    tasks_outside_instagram: list[str] = Field(default_factory=list, description="z. B. 'Facebook folgen', Formular")
     prize_value_eur: float | None = None
     number_of_winners: int | None = None
     countries: list[str] = Field(default_factory=list, description="erlaubte Länder (ISO-2), leer = unbekannt")

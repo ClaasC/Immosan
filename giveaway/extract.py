@@ -22,6 +22,9 @@ Regeln:
   Zeitzone Europe/Berlin, sofern nichts anderes steht.
 - Steht "Teilnahmebedingungen im Link"/"siehe Bio", setze terms_external=true.
 - Verweist der Text auf Bild oder weitere Slides ("siehe Bild"), nenne das in "unclear".
+- Preise einzeln in "prize_options" mit Anzahl Gewinner und Wert pro Gewinner (Euro, UVP-Schätzung
+  erlaubt, dann value_estimated=true). Darf man im Kommentar einen Preis wählen: participant_chooses_prize=true.
+- Aufgaben außerhalb von Instagram (Facebook, Formular, Newsletter) zusätzlich in "tasks_outside_instagram".
 - confidence: 0..1, wie sicher die Auswertung insgesamt ist.
 JSON-Schema:
 """ + json.dumps(Extraction.model_json_schema(), ensure_ascii=False)
