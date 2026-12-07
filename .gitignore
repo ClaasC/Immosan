@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 data/testset/testset.jsonl
 results*.jsonl
+Gewinnspiele_zum_Pruefen.xlsx
