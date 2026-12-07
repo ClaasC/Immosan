@@ -19,11 +19,22 @@ class TaskType(str, Enum):
     OTHER = "other"
 
 
+class CommentRequirement(BaseModel):
+    """Vorgaben für den Kommentar, z. B. 'Schreibe Advent in die Kommentare'."""
+    required_words: list[str] = Field(default_factory=list, description="Wörter/Phrasen, die wörtlich im Kommentar stehen müssen")
+    required_emojis: list[str] = Field(default_factory=list)
+    question: str | None = Field(None, description="Frage, die im Kommentar beantwortet werden soll")
+    choose_from: list[str] = Field(default_factory=list, description="Optionen, von denen eine genannt werden muss (z. B. Wunschgewinn)")
+    tag_count: int | None = Field(None, description="Anzahl @Markierungen im Kommentar")
+    min_words: int | None = None
+
+
 class Task(BaseModel):
     type: TaskType
     detail: str | None = Field(None, description="z. B. Kommentarvorgabe, zu folgende Accounts")
     accounts: list[str] = Field(default_factory=list, description="@Handles, denen gefolgt werden muss")
     count: int | None = Field(None, description="Anzahl zu markierender Freunde")
+    comment: CommentRequirement | None = Field(None, description="nur bei type=comment")
 
 
 class PrizeOption(BaseModel):

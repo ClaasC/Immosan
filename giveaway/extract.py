@@ -24,6 +24,9 @@ Regeln:
 - Verweist der Text auf Bild oder weitere Slides ("siehe Bild"), nenne das in "unclear".
 - Preise einzeln in "prize_options" mit Anzahl Gewinner und Wert pro Gewinner (Euro, UVP-Schätzung
   erlaubt, dann value_estimated=true). Darf man im Kommentar einen Preis wählen: participant_chooses_prize=true.
+- Kommentar-Vorgaben gehören in tasks[].comment: Wörter, die wörtlich vorkommen müssen
+  ("Schreib ADVENT in die Kommentare" -> required_words=["ADVENT"]), Emojis, zu beantwortende Frage,
+  Auswahl ("Kommentiere deinen Wunschgewinn" -> choose_from), Anzahl Markierungen im Kommentar.
 - Aufgaben außerhalb von Instagram (Facebook, Formular, Newsletter) zusätzlich in "tasks_outside_instagram".
 - confidence: 0..1, wie sicher die Auswertung insgesamt ist.
 JSON-Schema:
@@ -56,6 +59,8 @@ def check_plausibility(post: Post, ex: Extraction) -> Extraction:
     for t in ex.tasks:
         if t.type.value == "follow" and not t.accounts:
             warnings.append("Folgen gefordert, aber kein Account genannt (Veranstalter annehmen?)")
+        if t.type.value == "comment" and t.comment is None:
+            warnings.append("Kommentar gefordert, aber keine Vorgaben erkannt – Post auf Pflichtwörter prüfen")
     return ex.model_copy(update={"warnings": warnings})
 
 
